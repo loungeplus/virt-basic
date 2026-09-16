@@ -1,21 +1,17 @@
-
 = 既存の仮想マシンの移行
 
 == 導入
 
-このラボのセクションでは、 https://docs.redhat.com/en/documentation/migration_toolkit_for_virtualization/2.11/[Migration Toolkit for Virtualization^]（MTV）を使用して、VMware vSphereからOpenShiftへ仮想マシンをインポートします。この移行ツールキットは、以下の2つのインポート「モード」をサポートしています。
+このラボセクションでは、 https://docs.redhat.com/en/documentation/migration_toolkit_for_virtualization/2.11/[Migration Toolkit for Virtualization^]（MTV）を使用して、VMware vSphere から OpenShift へ仮想マシンをインポートします。移行ツールキットは、2つのインポート「モード」をサポートしています：
 
-* **コールドマイグレーション（Cold migration）**: 移行を開始する前に、移行元の仮想マシンの電源をオフにします。これがデフォルトの移行タイプです。
-* **ウォームマイグレーション（Warm migration）**: 移行元の仮想マシンを実行したままデータをコピーします。データの大部分が移行された後、VMをシャットダウンして最終的なデータを移行先にコピーします。その後、新しいVMを起動できるため、VM内でホストされているアプリケーションのダウンタイムを大幅に短縮できます。
+* コールドマイグレーション（Cold migration）：移行を開始する前に、移行元の仮想マシンの電源をオフにします。これがデフォルトの移行タイプです。
+* ウォームマイグレーション（Warm migration）：移行元の仮想マシンを実行したままデータをコピーします。データの大部分が移行された後、VM をシャットダウンし、最終データを移行先にコピーします。その後、新しい VM を起動できるため、VM 上でホストされているアプリケーションのダウンタイムを大幅に短縮できます。
 
-[NOTE]
-====
-移行ツールキットは、OperatorHubで利用可能なオペレーター（Operator）を使用して、クラスターにすでにデプロイされています。
-====
+NOTE: 移行ツールキットは、OperatorHub から利用可能な Operator を使用して、クラスターにすでにデプロイされています。
 
-オペレーターのインストールと構成方法に関するドキュメントは、 https://docs.redhat.com/en/documentation/migration_toolkit_for_virtualization/2.11/html/installing_and_using_the_migration_toolkit_for_virtualization/installing-mtv_mtv#installing-the-operator_mtv[こちら^] で確認できます。
+Operator のインストールと構成方法に関するドキュメントは https://docs.redhat.com/en/documentation/migration_toolkit_for_virtualization/2.11/html/installing_and_using_the_migration_toolkit_for_virtualization/installing-mtv_mtv#installing-the-operator_mtv[こちら^] にあります。
 
-組織のニーズに合わせてMigration Toolkit for Virtualizationを構成する方法について詳しく知りたい場合は、以下のリンクにある各プラットフォーム向けのドキュメントを参照してください。
+独自のニーズに合わせて Migration Toolkit for Virtualization を構成する方法の詳細については、以下のドキュメントリンクを参照してください：
 
 * https://docs.redhat.com/en/documentation/migration_toolkit_for_virtualization/2.11/html/planning_your_migration_to_red_hat_openshift_virtualization/assembly_provider-specific-requirements-for-migration_mtv#ova-prerequisites_mtv[Open Virtual Appliance (OVA)^]
 * https://docs.redhat.com/en/documentation/migration_toolkit_for_virtualization/2.11/html/planning_your_migration_to_red_hat_openshift_virtualization/assembly_provider-specific-requirements-for-migration_mtv#cnv-prerequisites_mtv[OpenShift Virtualization^]
@@ -25,141 +21,144 @@
 
 .*目標*
 
-* VMware vSphere環境の探索
-* Migration Toolkit for Virtualization（MTV）に必要な構成の確認
+* VMware vSphere 環境の探索
+* Migration Toolkit for Virtualization（MTV）の必須構成の確認
 * 移行プラン（Migration Plan）の作成
-* OpenShift VirtualizationへのVMの移行
-* 組み込みのインタラクティブデモによる高度なオプションの探索
+* OpenShift Virtualization への VM 移行
+* 埋め込みインタラクティブデモによる高度なオプションの探索
 
+[[prerequisites]]
 == 移行の前提条件
 
-以下の前提条件がすべての移行に適用されます。
+すべての移行には以下の前提条件が適用されます：
 
-* ISOイメージおよびCD-ROMディスクがアンマウントされていること。
-* 各NICにIPv4アドレスまたはIPv6アドレスのいずれかが含まれていること（両方使用していても可）。
-* VMのオペレーティングシステムが、OpenShift VirtualizationのゲストOSとして https://access.redhat.com/articles/4234591[認証およびサポート^] されていること。
-* VM名には、英小文字（a-z）、数字（0-9）、またはハイフン（-）のみを使用し、最大253文字までであること。最初と最後の文字は英数字である必要があります。名前に英大文字、スペース、ピリオド（.）、または特殊文字を含めることはできません。
-* VM名が、OpenShift Virtualization環境内の既存のVM名と重複していないこと。
+* ISO イメージおよび CD-ROM ディスクはアンマウントされている必要があります。
+* 各 NIC には IPv4 アドレスまたは IPv6 アドレスのいずれかが含まれています（NIC が両方を使用する場合もあります）。
+* VM のオペレーティングシステムは、OpenShift Virtualization のゲストオペレーティングシステムとして https://access.redhat.com/articles/4234591[認定およびサポート^] されている必要があります。
+* VM 名には、小文字（a-z）、数字（0-9）、またはハイフン（-）のみを使用し、最大253文字までに指定する必要があります。最初と最後の文字は英数字である必要があります。名前には大文字、スペース、ピリオド（.）、または特殊文字を含めることはできません。
+* VM 名は、OpenShift Virtualization 環境内の既存の VM 名と重複してはなりません。
 
-[NOTE]
-====
-**Migration Toolkit for Virtualization** は、ルールに準拠していないVMに対して新しい名前を自動的に割り当てます。これにより、移行処理を問題なく続行させることができます。
-====
+NOTE: *Migration Toolkit for Virtualization* は、ルールに準拠していない VM に対して新しい名前を自動的に割り当て、移行が問題なく進行できるようにします。
 
-== VMwareからの仮想マシンの移行
+[[migrating_vms]]
+== VMware からの仮想マシンの移行
 
-OpenShiftに移行するために、3層（3-Tier）アプリケーションがVMware上にデプロイされています。
+OpenShift に移行するための3層アプリケーションが VMware 上にデプロイされています。
 
-このアプリケーションは、以下の4つの仮想マシンで構成されています。
+アプリケーションは以下の4つの仮想マシンで構成されています：
 
-* Webサーバーにトラフィックをリダイレクトする1台のHAproxyシステム。
-* MariaDBデータベースを実行する1台のLinuxシステム。
-* データベースに接続するPHPアプリケーションをホストする、IISを備えた2台のMicrosoft Windowsサーバー。
+* Web サーバーにトラフィックをリダイレクトする 1 台の HAproxy システム。
+* MariaDB データベースを実行する 1 台の Linux システム。
+* データベースに接続する PHP アプリケーションをホストする IIS を備えた 2 台の Microsoft Windows サーバー。
 
-このラボでは、4つの仮想マシンのうち3つをコールドマイグレーションを使用して移行するタスクを実行します。
+このラボでは、4つの仮想マシンのうち3つをコールドマイグレーションを使用して移行するタスクを実行します
 
-[NOTE]
-====
-HAproxy（ロードバランサー）のVMを移行する必要はありません。OpenShiftは、*Service（サービス）* を使用してSDNに接続されたVMのネットワークトラフィックと負荷分散をネイティブに処理するためです。
-====
+NOTE: HAproxy（ロードバランサー）VM を移行する必要はありません。OpenShift は、**Service（サービス）** を使用して SDN に接続された VM のネットワークトラフィックとロードバランシングをネイティブに処理するためです。
 
-=== VMware環境の確認
+=== VMware 環境の確認
 
-データストアやポートグループなどのリソースを、vSphereからOpenShiftの対応する要素（ストレージクラスやネットワーク接続定義）にマッピングするプロセスを理解するために、まずは移行元の環境を確認することから始めましょう。
+++++
+<iframe
+  src="https://demo.arcade.software/lmVpLJxDaTpk5G8vKoX1?embed&embed_mobile=tab&embed_desktop=inline&show_copy_link=true"
+  width="100%"
+  height="600px"
+  frameborder="0"
+  webkitallowfullscreen
+  mozallowfullscreen
+  allowfullscreen
+>
+</iframe>
+++++
 
-. VMware vCenterに移動します： https://{vcenter_console}[vCenter Console^]
-. *Launch vSphere Client* をクリックします。
-. 以下の資格情報でログインします。
+////
+データストアやポートグループなどのリソースを vSphere から OpenShift の同等機能であるストレージクラスやネットワークアタッチメント定義へマッピングするプロセスを理解しやすくするために、まず移行元環境の確認から始めましょう。
 
-* **User（ユーザー名）**: {vcenter_full_user}
-* **Password（パスワード）**: {vcenter_password}
+. VMware vCenter に移動します： https://{vcenter_console}[vCenter Console^]
+. *Launch vSphere Client* をクリックします
+. 以下の資格情報でログインします：
+- *User（ユーザー名）：* {vcenter_full_user}
+- *Password（パスワード）：* {vcenter_password}
 
-. デプロイの初期状態では、ナビゲーションツリーの最上部にある *Inventory（インベントリ）* ビューに移動し、このオブジェクトを表示する権限がないというメッセージが表示されます。これは現在のユーザーアカウントにおける想定通りの挙動です。
+. デフォルトでは、ナビゲーションツリーの最上部にある *Inventory*（インベントリ）ビューに移動し、このオブジェクトを表示する権限がないというメッセージが表示されます。これは現在のユーザーアカウントにおいて想定通りの動作です。
 +
 image::2025_spring/module-02-mtv/00_VMware_First_Login.png[link=self, window=blank, width=100%]
 
-. *Workloads（ワークロード）* アイコンをクリックし、*Roadshow* という名前のフォルダと、その下にある4つのVMが表示されるまでナビゲーションツリーを展開します。
+. *Workloads*（ワークロード）アイコンをクリックし、*Roadshow* という名前のフォルダとその下にある4台の VM が表示されるまでナビゲーションツリーを展開します。
 +
 image::2026_spring/module-02-mtv/01_Workload_VM_List.png[link=self, window=blank, width=100%]
 +
-[NOTE]
-====
-お使いのラボ環境における正確なフォルダリストは、ここの画像と異なる場合がありますが、Roadshowフォルダと対象のVMが見つかれば、ラボを続行して構いません。
-====
-
-. 画面上部にある *VMs（仮想マシン）* タブをクリックして、フォルダ内の各仮想マシンの詳細を確認します。
+NOTE: ラボ環境における実際のフォルダリストはここに示されている画像と異なる場合がありますが、Roadshow フォルダと対象の VM が見つかる限り、そのままラボを進めることができます。
++
+. 画面上部の *VMs（仮想マシン）* タブをクリックして、フォルダ内の各仮想マシンの詳細を確認します。
 +
 image::2026_spring/module-02-mtv/02_VM_Details.png[link=self, window=blank, width=100%]
 
-. *Networks（ネットワーク）* ビューに切り替え、ツリーを展開して仮想マシンが使用しているポートグループを確認します。名前が *segment-migrating-to-ocpvirt* であることに注目してください。
+. *Networks*（ネットワーク）ビューに切り替え、ツリーを展開して仮想マシンで使用されているポートグループを確認します。名前が *segment-migrating-to-ocpvirt* であることに注意してください。
 +
 image::2026_spring/module-02-mtv/03_vSphere_Network.png[link=self, window=blank, width=100%]
 
-. 最後に、*Datastores（データストア）* ビューに移動して、使用中のデータストアを確認します。ツリーを展開して *RS0x* データセンターにアタッチされているデータストアを確認し、必要に応じて *VMs（仮想マシン）* サブタブに移動して、各仮想マシンが使用している容量を確認します。
+. 最後に、*Datastores*（データストア）ビューに移動して、使用中のデータストアを確認します。ツリーを展開して *RS0x* データセンターに接続されているデータストアを確認し、必要に応じて *VMs（仮想マシン）* サブタブを参照して各仮想マシンで使用されている容量を確認します。
 +
 image::2026_spring/module-02-mtv/04_vSphere_Datastore.png[link=self, window=blank, width=100%]
 
-=== 移行ツールキットへのVMwareプロバイダーの確認
+////
 
-VMware vSphereとそこに存在する仮想マシンの確認が完了しましたので、ウィンドウを閉じてOpenShift Webコンソールに戻ってください。
+=== 移行ツールキットへの VMware プロバイダーの確認
+
+VMware vSphere とそこに存在する仮想マシンの確認が完了しましたので、ウィンドウを閉じて OpenShift Web コンソールに戻ります。
 
 . 左側のメニューで *Migration for Virtualization（仮想化の移行）* をクリックし、ドロップダウンから *Providers（プロバイダー）* を選択します。
 
 . ページ上部でプロジェクト *mtv-{user}* を選択します。
 +
-image::2026_spring/module-02-mtv/06_MTV_Providers.png[link=self, window=blank, width=100%]
+image::2026_summer/module-02-mtv/06_MTV_Providers.png[link=self, window=blank, width=100%]
 
-デフォルトでは、現在の *OpenShift Virtualization* クラスターをターゲットプラットフォームとして表す *host* という名前のプロバイダーが存在します。
+デフォルトでは、ターゲットプラットフォームとして現在の *OpenShift Virtualization* クラスターを表す *host* というプロバイダーが存在します。
 
-さらに、このラボ環境には *vmware* という名前の追加のプロバイダーがあらかじめ構成されており、そのエンドポイントアドレスが、先ほど確認したVMware vSphereクラスターのものであることがわかります。
+さらに、このラボでは *vmware* という名前の追加のプロバイダーがあらかじめ構成されており、前のステップで探索した VMware vSphere クラスターのエンドポイントアドレスを持っていることが確認できます。
 
 === 移行プランの作成
 
-環境を確認し、プロバイダーが用意できたので、次は *移行プラン（Migration Plan）* を作成します。このプランでは、VMware vSphereからRed Hat OpenShift Virtualizationに移行するVMを選択し、移行の実行方法に関する詳細を指定します。
+環境の確認とプロバイダーの作成が完了しましたので、次に *Migration Plan*（移行プラン）を作成します。このプランでは、VMware vSphere から Red Hat OpenShift Virtualization に移行する VM と、移行の実行方法に関する詳細を選択します。
 
-. 左側メニューの *Migration for Virtualization -> Migrations plans（移行プラン）* に移動し、いずれかの *Create Plan（プランの作成）* ボタンを押します。
+. 左側のメニューで *Migration for Virtualization -> Migrations plans（移行プラン）* オプションに移動し、いずれかの *Create Plan（プランの作成）* ボタンを押します。
 +
 image::2026_spring/module-02-mtv/07_Create_VMWARE_Plan.png[link=self, window=blank, width=100%]
 
-. まず、*Plan name（プラン名）* の入力を求められますので、フィールドに `move-webapp-vmware` と入力します。移行用に選択されているプロジェクトが *mtv-{user}* であることを確認し、Source provider（ソースプロバイダー）のドロップダウンから *vmware* を、Target provider（ターゲットプロバイダー）のドロップダウンから *host* を選択します。最後に、Target project（ターゲットプロジェクト）のドロップダウンからプロジェクトとして *vmexamples-{user}* を選択し、準備ができたら *Next（次へ）* ボタンをクリックします。
+. まず *Plan name（プラン名）* の作成を求められますので、フィールドに値 *move-webapp-vmware* を入力します。移行用に選択されたプロジェクトが *mtv-{user}* であることを確認し、[Source provider] （ソースプロバイダー）ドロップダウンから *vmware* を選択し、[Target provider]（ターゲットプロバイダー） ドロップダウンから *host* を選択します。最後に、[Target project] （ターゲットプロジェクト）ドロップダウンからプロジェクトとして *vmexamples-{user}* を選択し、準備ができたら *Next（次へ）* ボタンをクリックします。
 +
 image::2026_spring/module-02-mtv/08_VMware_Source_Provider.png[link=self, window=blank, width=100%]
 
-. ページが更新され、VMware vSphere環境内のVMを含むフォルダの一覧が表示されます。*Roadshow* フォルダの横にあるドロップダウンの矢印をクリックすると、お使いのユーザーアカウント *{user}* がアクセスできる仮想マシンの一覧が表示されます。
+. ページが更新され、VMware vSphere 環境内で VM を含むフォルダのリストが表示されます。*Roadshow* フォルダの隣にあるドロップダウン矢印をクリックすると、ユーザーアカウント *{user}* がアクセスできる環境内の仮想マシンのリストが表示されます。
 
-. ボックスをクリックして、移行したい3つのVMを選択し、*Next* ボタンをクリックします。
+. ボックスをクリックして移動したい 3 つの VM を選択し、*Next* ボタンをクリックします。
 
 * database-{user}
 * winweb01-{user}
 * winweb02-{user}
++
+image::2026_summer/module-02-mtv/09_VM_List.png[link=self, window=blank, width=100%]
 
-image::2026_spring/module-02-mtv/09_VM_List.png[link=self, window=blank, width=100%]
-
-. 次の画面では、移行プランのネットワーク詳細を設定します。*Use new network map（新しいネットワークマップを使用）* のラジオボタンを選択し、Source network（ソースネットワーク）のドロップダウンから *segment-migrating-to-ocpvirt* を選択し、Target network（ターゲットネットワーク）のドロップダウンから *Default network* を選択します。最後に、Network map name（ネットワークマップ名）に `default-network-map` と入力し、*Next* ボタンをクリックします。
+. 次の画面では、移行プランのネットワーク詳細を提供するタスクが表示されます。*Use new network map* のラジオボタンを選択し、[Source network] （ソースネットワーク）ドロップダウンから *segment-migrating-to-ocpvirt* を選択し、[Target network] （ターゲットネットワーク）ドロップダウンから *Default network* を選択します。最後に、[Network map name] （ネットワークマップ名）に *default-network-map* を入力し、*Next* ボタンをクリックします。
 +
 image::2026_spring/module-02-mtv/10a_Mig_Plan_Net.png[link=self, window=blank, width=100%]
 
-. 次の画面では、移行プランのストレージ詳細を設定します。*Use new storage map（新しいストレージマップを使用）* のラジオボタンを選択し、Source storage（ソースストレージ）のドロップダウンにVMware vSphere環境からの2つのワークロード共有スペースがリストされていることを確認し、Target storage（ターゲットストレージ）のドロップダウンで双方にデフォルトのストレージクラス *ocs-external-storagecluster-ceph-rbd* が選択されていることを確認します。もし1つしかリストされていない場合は *Add mapping* をクリックして行を追加し、Source storage（ソースストレージ）でMware vSphere環境のストレージを選択し、Target storage（ターゲットストレージ）として *ocs-external-storagecluster-ceph-rbd* を選択します。
-最後に、Storage map name（ストレージマップ名）に `default-storage-map` と入力し、*Next* ボタンをクリックします。
+. 次の画面では、移行プランのストレージ詳細を提供するタスクが表示されます。*Use new storage map* のラジオボタンを選択し、[Source storage] （ソースストレージ）ドロップダウンから VMware vSphere 環境からのワークロードシェアが一覧表示されていることを確認し、[Target storage] （ターゲットストレージ）ドロップダウンから両方にデフォルトのストレージクラス *ocs-external-storagecluster-ceph-rbd* が選択されていることを確認します。最後に、[Storage map name] （ストレージマップ名）に *default-storage-map* を入力し、*Next* ボタンをクリックします。
 +
-image::2026_spring/module-02-mtv/10b_Mig_Plan_Stor.png[link=self, window=blank, width=100%]
+image::2026_summer/module-02-mtv/10b_Mig_Plan_Stor.png[link=self, window=blank, width=100%]
 
-. 次の画面では、コールドマイグレーションかウォームマイグレーションのいずれかを選択するオプションが表示されます。移行元の仮想マシンの電源はオフになっているため、*Cold Migration（コールドマイグレーション）* を選択して *Next* ボタンをクリックします。
+. 次の画面では、コールドマイグレーションまたはウォームマイグレーションを作成するオプションが表示されます。ソース仮想マシンの電源がオフになっているため、[Cold Migration] （コールドマイグレーション）を選択して *Next* ボタンをクリックします。
 +
 image::2026_spring/module-02-mtv/10c_Mig_Plan_Cold.png[link=self, window=blank, width=100%]
 
-. 続くいくつかの画面では、ディスク暗号化、専用の移行ネットワーク、VMの電源状態の変更、および構成前後に実行するスクリプト（プレ/ポスト構成スクリプト）用のAnsibleフックの有効化など、いくつかの高度なオプションが表示されます。*Next* ボタンをクリックし続けてこれらのオプションを自由に探索するか、*Skip to review（スキップして確認）* ボタンをクリックして次のステップに進むことができます。
+. 次のいくつかの画面では、ディスク暗号化、専用の移行ネットワーク、VM 電源状態の変更、事前/事後構成スクリプト用の Ansible フックの有効化などの高度なオプションを順に設定できます。*Next* ボタンをクリックし続けてこれらのオプションを自由に探索するか、*Skip to review（スキップして確認）* ボタンをクリックして次のステップに進むことができます。
 
-. これで *Review and create（確認と作成）* ページが表示され、移行ウィザード中に選択したすべてのオプションを確認できます。すべてが正しく表示されているか確認し、準備ができたら下部にある *Create plan（プランの作成）* ボタンをクリックします。
+. これで *Review and create（確認と作成）* ページに移動し、移行ウィザードで選択したすべてのオプションを確認できます。すべてが正しく見えるか確認し、準備ができたら下部にある *Create plan（プランの作成）* ボタンをクリックします。
 +
 image::2026_spring/module-02-mtv/11a_Create_Migration_Plan_Top.png[link=self, window=blank, width=100%]
-image::2026_spring/module-02-mtv/11b_Create_Migration_Plan_Bottom.png[link=self, window=blank, width=100%]
+image::2026_summer/module-02-mtv/11b_Create_Migration_Plan_Bottom.png[link=self, window=blank, width=100%]
 
-. 新しい画面に移動し、移行プランが現在検証中であり、*Unknown（不明）* 状態であることが確認できます。
-+
-image::2026_spring/module-02-mtv/12_Migration_Plan_Unready.png[link=self, window=blank, width=100%]
-
-. しばらくすると、プランが *Ready for Migration（移行準備完了）* に変わります。青色の *Start（開始）* ボタンをクリックして、移行プロセスを開始します。
+. しばらくすると、移行プランが *Ready for Migration（移行準備完了）* になりますので、青色の *Start（開始）* ボタンをクリックして移行プロセスを開始します。
 +
 image::2026_spring/module-02-mtv/13_Migration_Plan_Ready.png[link=self, window=blank, width=100%]
 
@@ -167,47 +166,45 @@ image::2026_spring/module-02-mtv/13_Migration_Plan_Ready.png[link=self, window=b
 +
 image::2026_spring/module-02-mtv/14_Confirm_Migrate_Start.png[link=self, window=blank, width=100%]
 
-. プランが *Migration Running（移行実行中）* に切り替わり、*Status（ステータス）* フィールドの下に進捗を示すアイコンが表示され、移行の進行状況がパーセンテージ（％）値で更新されます。
+. プランが *Migration Running（移行実行中）* に切り替わり、*Status（ステータス）* フィールドの下に回転するホイールが表示され、パーセンテージ値で移行の進行状況が更新されます。
 +
 image::2026_spring/module-02-mtv/15_VMs_Migrating.png[link=self, window=blank, width=100%]
 
-. *Virtual Machines（仮想マシン）* タブをクリックすると、移行プランの進捗に関するより詳細な情報が表示されるページが表示されます。
+. *Virtual Machines（仮想マシン）* タブをクリックすると、移行プランの進行状況に関する詳細が記載されたページが表示されます。
 +
 image::2026_spring/module-02-mtv/16_VMs_Migrating_Details.png[link=self, window=blank, width=100%]
 
-. 移行中の各VMの名前の横にあるドロップダウンの矢印をクリックすると、移行プロセスの各ステージに関する追加の詳細情報を取得できます。*database-{user}* の横にある矢印をクリックして、詳細を展開してみましょう。
+. 移行中の各 VM 名の隣にあるドロップダウン矢印をクリックすると、移行プロセスのステージに関する追加の詳細を取得できます。*database-{user}* の隣にある矢印をクリックして、その詳細を展開します。
 +
 image::2026_spring/module-02-mtv/17_VM_Migration_Stages.png[link=self, window=blank, width=100%]
 
-[IMPORTANT]
-====
-これらのマシンの移行には、ラボに現在参加しているユーザーの数によって、かなりの時間がかかる場合があります。本番環境では、仮想マシンの移行用に専用の 10Gbps ネットワークを用意することが推奨されますが、このシミュレートされたラボ環境にはそれがありません。これらのマシンが移行されるまでしばらくお待ちください。その間に、次のインタラクティブビデオのセクションや、次のモジュールに進んでいただいて構いません。これらの移行されたVMは、後のモジュールで使用します。
-====
+IMPORTANT: これらのマシンの移行には、ラボに現在参加しているユーザー数に応じて少し時間がかかる場合があります。本番環境では、仮想マシン移行用に専用の 10Gbps ネットワークを用意することが推奨されますが、シミュレートされたラボ環境にはそれがありません。これらのマシンが移行する間、少しお待ちください。移行プランの完了を待ちながら、インタラクティブビデオの次のセクションや次のモジュールに自由に進んでください。これらの移行された VM は、後のモジュールで使用します。
 
+
+[[interactive_demos]]
 == 高度な機能のインタラクティブデモ
 
-仮想マシンを操作できるようにラボのコールドマイグレーションの完了を待っている間に、この機会を利用して、Migration Toolkit for Virtualizationで実行できるいくつかの追加の高度な移行オプションを紹介したいと思います。このセクションでは、移行プロセス中の仮想マシンの自動再構成や、移行作業中のダウンタイムを短縮するウォームマイグレーションの実行方法について説明します。
+ラボのコールドマイグレーションが完了してそれらの仮想マシンを操作できるようになるのを待つ間、この機会を利用して、Migration Toolkit for Virtualization で実行できる追加の高度な移行オプションをいくつか紹介します。このセクションでは、移行プロセス中の仮想マシンの自動再構成や、移行操作中のダウンタイムを削減するウォームマイグレーションの実行方法について説明します。
 
-この時間を利用して以下のセクションを確認し、インタラクティブデモ画面（英語）をお楽しみください。
+この時間を利用して以下のセクションを確認し、インタラクティブデモビデオ（英語）をお楽しみください。
 
 === 自動構成フック（Automated Config Hooks）
 
-自動構成フックは、Migration Toolkit for Virtualizationに組み込まれている、非常に実用的で強力な機能です。
+自動構成フックは、Migration Toolkit for Virtualization に組み込まれた非常に素晴らしい強力な機能です。
 
-構成フックは、Migration Toolkit for Virtualizationの機能の一部として含まれています。移行プロセスの完了前または完了後に、仮想マシンのプロパティを変更するためのプレ構成フック（Pre-configuration hook）またはポスト構成フック（Post-configuration hook）としてセットアップできます。これらは Ansible 自動化のパワーを活用し、YAML 形式のプレイブックを通じて目的のアクションを実行しますが、これらに個別の https://www.redhat.com/en/hybrid-cloud-solutions/automation?sc_cid=RHCTN0250000435827&gad_source=1&gad_campaignid=20322566154&gbraid=0AAAAADsbVMRTUlnZMtmJPEadK_tiBW92m&gclid=EAIaIQobChMIqt2m1oHxjAMVjnFHAR1rXhMLEAAYASAAEgIdAfD_BwE&gclsrc=aw.ds[Ansible Automation Platform^]. のサブスクリプションは必要ありません。その代わりに、移行プロセス中にターゲットの仮想マシンに対して提供されたプレイブックを実行する、独立した *ansible-runner* ポッドの内部で実行されます。
+構成フックは、Migration Toolkit for Virtualization の機能として含まれています。これらは事前（pre）または事後（post）構成フックとして設定でき、移行プロセスの前または完了後に仮想マシンのプロパティを変更できます。これらは Ansible 自動化のパワーを活用して、YAML フォーマットのプレイブックを通じて目的のアクションを実行しますが、 https://www.redhat.com/en/hybrid-cloud-solutions/automation?sc_cid=RHCTN0250000435827&gad_source=1&gad_campaignid=20322566154&gbraid=0AAAAADsbVMRTUlnZMtmJPEadK_tiBW92m&gclid=EAIaIQobChMIqt2m1oHxjAMVjnFHAR1rXhMLEAAYASAAEgIdAfD_BwE&gclsrc=aw.ds[Ansible Automation Platform^] の個別のサブスクリプションは必要ありません。代わりに、移行プロセス中にターゲット仮想マシンに対して提供されたプレイブックを実行する独立した *ansible-runner* Pod の内部で実行されます。
 
-これらの自動化されたタスクは、移行元のハイパーバイザーで動作していた仮想マシンが、OpenShift Virtualization上でも期待通りに動作することを確認するために非常に価値があります。
+これらの自動化タスクは、ソースハイパーバイザー上で動作していた仮想マシンが、OpenShift Virtualization 上でも期待どおりに動作することを保証するために非常に価値があります。
 
-ゲスト上のファイルを編集するようなシンプルなタスクから、ハードウェアデバイスの構成を更新するような複雑なタスクまで実行できます。
+ゲスト上のファイルを編集するようなシンプルなタスクから、ハードウェアデバイスの構成を更新するようなより複雑なタスクまで実行できます。
 
-以下のインタラクティブデモをチェックして、双方の実際の動作例を確認してください。
+両方の例が動作する様子については、以下のインタラクティブデモを確認してください。
 
-.デモの手順は以下の通りです。
-
-* リモートの ESXi ホスト上の仮想マシンを検出し、コールドマイグレーションプランを構成します。
-* プレ移行フック（Pre-migration hook）を使用して、ネットワークアダプターを VMware ネイティブの形式から OpenShift Virtualization 用の VirtIO 形式に再構成し、移行プロセスの開始タイムスタンプをテキストファイルに書き込みます。
-* ポスト移行フック（Post-migration hook）を使用して、ネットワークアダプターの構成をクリーンアップし、別のテキストファイルに移行プロセスの完了タイムスタンプを書き込みます。
-* 実行中の仮想マシンが正常に移行され、起動後も行った変更が維持されていることを検証します。
+.デモの手順には以下が含まれます：
+* リモート ESXi ホスト上の仮想マシンを検出し、コールドマイグレーションプランを構成します。
+* 移行前フック（pre-migration hook）を使用して、ネットワークアダプターを VMware ネイティブ形式から OpenShift Virtualization 用の VirtIO 形式に再構成し、移行プロセスの開始をタイムスタンプとしてテキストファイルに書き込みます。
+* 移行後フック（post-migration hook）を使用して、ネットワークアダプター構成をクリーンアップし、移行プロセスの完了をタイムスタンプとして別のテキストファイルに書き込みます。
+* 実行中の仮想マシンが正常に移行されたこと、および行った変更が起動後も維持されていることを検証します。
 
 ++++
 <iframe
@@ -224,17 +221,16 @@ image::2026_spring/module-02-mtv/17_VM_Migration_Stages.png[link=self, window=bl
 
 === ウォームマイグレーション（Warm Migration）
 
-Migration Toolkit for Virtualization のデフォルトの移行タイプはコールドマイグレーションであり、移行期間全体を通じて移行元の仮想マシンの電源をオフにする必要がありますが、多くの組織には、移行作業のために長時間のダウンタイムを許容できない重要なワークロードが存在します。これらのタイプのワークロードに対して、Migration Toolkit for Virtualization はウォームマイグレーション（Warm migration）もサポートしています。
+Migration Toolkit for Virtualization のデフォルトの移行タイプはコールドマイグレーションであり、移行期間全体を通じてソース仮想マシンの電源をオフにする必要がありますが、仮想マシン移行を実行するために長いダウンタイムに耐えられない貴重なワークロードを持つ組織も多く存在します。このようなタイプのワークロードに対して、Migration Toolkit for Virtualization はウォームマイグレーションもサポートしています。
 
-ウォームマイグレーションプロセスは、移行元のハイパーバイザー上で変更ブロック追跡（CBT: Changed Block Tracking）技術を利用することで実現されます。これは、ネットワーク経由で転送されるデータ量を削減するために、バックアップや災害復旧（DR）運用でよく使用される技術です。仮想マシンで CBT が有効になると、VM ディスク上の変更記録を保持するために、一定の間隔でゲストのスナップショットが取得されます。VM を移行する段階になると、ゲストがまだ実行されている間に、最初のデータコピーが転送されます。これにより、マシンが稼働したまま、ダウンタイムなしで大量のマシンデータを転送できます。メンテナンスウィンドウ（システム停止時間）をスケジュールできる時間になったら、Migration Toolkit for Virtualization がカットオーバー（切り替え）をトリガーし、ゲストの電源をオフにして、変更された CBT スナップショットデータのみを転送します。これにより、VM のダウンタイムを大幅に短縮できます。
+ウォームマイグレーションプロセスは、ソースハイパーバイザー上の Changed Block Tracking（CBT）テクノロジーを活用することで実現されます。これは、操作中にネットワーク経由で転送されるデータ量を削減するために、バックアップや障害復旧操作でよく使用されます。仮想マシンで CBT が有効になると、ゲストのスナップショットが定期的に取得され、VM ディスク上の変更記録が保持されます。VM を移行する時間になると、ゲストがまだ稼働している間に初期コピーが転送されます。これにより、マシンが稼働したままダウンタイムなしで大量のマシンデータを転送できます。メンテナンスウィンドウ（システム停止時間）をスケジュールできるタイミングで、Migration Toolkit for Virtualization はカットオーバーをトリガーし、ゲストの電源をオフにして変更された CBT スナップショットデータを転送するため、VM のダウンタイムをはるかに短く抑えることができます。
 
-.デモの手順は以下の通りです。
-
-* 移行元のハイパーバイザー上で実行されている Windows および Linux 仮想マシンを確認します。
-* 構成されている Migration Toolkit for Virtualization プロバイダーを確認します。
-* カットオーバー（切り替え）フェーズで一時停止するウォームマイグレーションプランを作成し、実行します。
-* ゲストがまだ実行されていることを確認した後、カットオーバー操作を初期化（実行）します。
-* 移行プランが完了した後の環境を確認します。
+.デモの手順には以下が含まれます：
+* ソースハイパーバイザー上で実行中の Windows および Linux 仮想マシンを探索します。
+* 構成された Migration Toolkit for Virtualization プロバイダーを確認します。
+* カットオーバーステージで停止するウォームマイグレーションプランを作成して実行します。
+* ゲストがまだ稼働していることを確認した後、カットオーバー操作を初期化します。
+* 移行プランが完了した後の環境を探索します。
 
 ++++
 <iframe
@@ -249,26 +245,26 @@ Migration Toolkit for Virtualization のデフォルトの移行タイプはコ�
 </iframe>
 ++++
 
+[[migration_wrapup]]
 == 移行のまとめ
 
 . しばらくすると、移行が正常に完了したことが確認できます。
 +
 image::2026_spring/module-02-mtv/18_Completed_VMWARE_Plan.png[link=self, window=blank, width=100%]
 
-. 選択した仮想マシンが OpenShift Virtualization への移行に成功し、他の仮想マシンと同様に操作できるようになりました。
+. 選択した仮想マシンが OpenShift Virtualization に正常に移行され、他の仮想マシンと同様に操作できるようになりました。
 
-. 左側のナビゲーションメニューで *Virtualization（仮想化） -> VirtualMachines（仮想マシン）* をクリックすると、*fedora01* などの作成された他のVMと並んで、*vmexamples-{user}* プロジェクトにこれらがリストされていることを確認できます。
+. 左側のナビゲーションメニューで *Virtualization -> VirtualMachines* をクリックすると、*fedora01* などの作成された他の VM と並んで、*vmexamples-{user}* プロジェクト内にそれらが一覧表示されているはずです。
 +
-image::2026_spring/module-02-mtv/19_VMs_In_Openshift.png[link=self, window=blank, width=100%]
+image::2026_spring/module-02-mtv/19_VMs_In_Openshift.png[link=self, window=blank, width=100%] 
 
 == まとめ
 
-このセクションでは、Migration Toolkit for Virtualizationについて探索し、それを使用して既存の仮想マシンを VMware vSphere 環境から OpenShift Virtualization へ移行する作業を支援しました。また、特定の移行シナリオで活用できるいくつかの高度な機能を示すインタラクティブビデオ（デモ画面）を確認しました。
+このセクションでは、Migration Toolkit for Virtualization を探索し、それを使用して既存の仮想マシンを VMware vSphere 環境から OpenShift Virtualization へ移行するのを支援しました。また、特定の移行シナリオで利用できるいくつかの高度な機能を実証するインタラクティブビデオも確認しました。
 
-Migration Toolkit for Virtualization に加えて、現在他に2つの移行ツールキットが利用可能です。これらを組み合わせることで、組織のニーズに応じて、さまざまなタイプのワークロードを OpenShift クラスター内やクラスター間へ移動させることができます。
+Migration Toolkit for Virtualization に加えて、現在利用可能な移行ツールキットが他に2つあります。これらを組み合わせることで、組織のニーズに応じて、さまざまなタイプのワークロードを OpenShift クラスター内およびクラスター間に移動できます。
 
-* https://docs.redhat.com/en/documentation/migration_toolkit_for_applications/8.0/html/installing_the_migration_toolkit_for_applications/intro-to-mta_installing-mta-title[Migration Toolkit for Applications^] - 大規模なアプリケーションのコンテナおよび Kubernetes へのモダナイゼーションへの取り組みを加速させます。
-
+* https://docs.redhat.com/en/documentation/migration_toolkit_for_applications/8.0/html/installing_the_migration_toolkit_for_applications/intro-to-mta_installing-mta-title[Migration Toolkit for Applications^] - コンテナおよび Kubernetes への大規模なアプリケーションモダナイゼーションの取り組みを加速します。
 * https://docs.redhat.com/en/documentation/openshift_container_platform/4.21/html/migration_toolkit_for_containers/about-mtc[Migration Toolkit for Containers^] - OpenShift クラスター間でステートフルなアプリケーションワークロードを移行します。
 
-これらの他の移行ツールキットに関する詳細情報については、Red Hat の担当者にお問い合わせください。
+これらの他の移行ツールキットの詳細については、Red Hat アカウントチームにお問い合わせください。
