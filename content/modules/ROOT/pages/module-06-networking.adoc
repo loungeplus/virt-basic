@@ -87,6 +87,12 @@ image::2026_spring/module-06-networking/07_NetworkAttachDefinition_Create_Form.p
 image::2026_spring/module-06-networking/08_NetworkAttachDefinition_Created.png[link=self, window=blank, width=100%]
 
 == 仮想マシンのネットワークへのアタッチ
+
+[NOTE]
+====
+もしfedora01 VM、fedora02 VMが起動中の場合は、 次のステップに進む前に、メニューまたは Stop（停止） ショートカットボタンを使用してVMを停止してください。
+====
+
 . 左側メニューで **Virtualization（仮想化） -> VirtualMachines（仮想マシン）** に移動し、中央の列から **fedora01** VMを選択します。**Configuration（設定）** タブをクリックし、左側の **Network（ネットワーク）** タブをクリックします。
 +
 image::2026_spring/module-06-networking/09_VM_Network_Tab.png[link=self, window=blank, width=100%]
